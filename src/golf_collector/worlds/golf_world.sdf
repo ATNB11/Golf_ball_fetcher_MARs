@@ -1,0 +1,124 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="golf_world">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+
+    <scene><ambient>0.85 0.85 0.85 1</ambient><background>0.75 0.85 1 1</background><shadows>true</shadows></scene>
+    <light type="directional" name="sun"><cast_shadows>true</cast_shadows><pose>0 0 20 0 0 0</pose><diffuse>1 1 1 1</diffuse><specular>0.5 0.5 0.5 1</specular><direction>-0.4 0.2 -1</direction></light>
+
+    <model name="ground_plane"><static>true</static><link name="link">
+      <collision name="collision"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry></collision>
+      <visual name="visual"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+      <material><ambient>0.1 0.45 0.1 1</ambient><diffuse>0.15 0.65 0.15 1</diffuse></material></visual>
+    </link></model>
+
+    <model name="wall_n"><static>true</static><pose>10 0 0.5 0 0 0</pose><link name="link"><collision name="collision"><geometry><box><size>1 20 1</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 20 1</size></box></geometry><material><ambient>0.3 0.3 0.3 1</ambient></material></visual></link></model>
+    <model name="wall_s"><static>true</static><pose>-10 0 0.5 0 0 0</pose><link name="link"><collision name="collision"><geometry><box><size>1 20 1</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 20 1</size></box></geometry><material><ambient>0.3 0.3 0.3 1</ambient></material></visual></link></model>
+    <model name="wall_e"><static>true</static><pose>0 10 0.5 0 0 1.57</pose><link name="link"><collision name="collision"><geometry><box><size>1 20 1</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 20 1</size></box></geometry><material><ambient>0.3 0.3 0.3 1</ambient></material></visual></link></model>
+    <model name="wall_w"><static>true</static><pose>0 -10 0.5 0 0 1.57</pose><link name="link"><collision name="collision"><geometry><box><size>1 20 1</size></box></geometry></collision><visual name="visual"><geometry><box><size>1 20 1</size></box></geometry><material><ambient>0.3 0.3 0.3 1</ambient></material></visual></link></model>
+
+    <model name="obs_0"><static>true</static><pose>-5.07 -6.93 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_1"><static>true</static><pose>7.16 -3.41 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_2"><static>true</static><pose>5.18 -3.32 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_3"><static>true</static><pose>7.12 -6.02 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_4"><static>true</static><pose>3.23 -3.26 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_5"><static>true</static><pose>-0.71 -7.72 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_6"><static>true</static><pose>2.33 -6.54 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_7"><static>true</static><pose>8.53 4.95 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_8"><static>true</static><pose>3.19 7.23 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="obs_9"><static>true</static><pose>5.83 -7.29 0.5 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+      <visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.7 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_0"><pose>-3.15 -3.84 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_1"><pose>-5.03 -4.26 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_2"><pose>7.05 -3.52 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_3"><pose>-1.14 -7.45 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_4"><pose>-3.56 -4.61 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_5"><pose>-5.26 5.48 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_6"><pose>-2.12 -2.46 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_7"><pose>-8.52 -3.98 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_8"><pose>-0.54 6.45 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_9"><pose>-8.21 -5.81 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_10"><pose>-2.79 1.75 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_11"><pose>7.06 -4.36 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_12"><pose>0.26 8.83 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_13"><pose>5.6 -8.97 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+    <model name="ball_14"><pose>4.28 -3.61 0.08 0 0 0</pose><link name="link">
+      <collision name="collision"><geometry><sphere><radius>0.08</radius></sphere></geometry></collision>
+      <visual name="visual"><geometry><sphere><radius>0.08</radius></sphere></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.55 0 1</diffuse></material></visual>
+    </link></model>
+  </world>
+</sdf>

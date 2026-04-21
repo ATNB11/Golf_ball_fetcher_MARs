@@ -13,6 +13,7 @@ import random
 import threading  
 import subprocess 
 import re         
+from ros_gz_interfaces.msg import Contacts 
 
 class GolfHunter(Node):
     def __init__(self):
@@ -23,6 +24,7 @@ class GolfHunter(Node):
         self.create_subscription(Image, '/camera/image_raw', self.image_callback, 10)
         self.create_subscription(LaserScan, '/scan', self.scan_callback, 10)
         self.create_subscription(Odometry, '/model/golf_bot/odometry', self.odom_callback, 10) 
+        self.create_subscription(Contacts, '/bumper_contact', self.bumper_callback, 10)
         
         self.obstacle_ahead = False
         self.image_center_x = 320 
@@ -51,6 +53,9 @@ class GolfHunter(Node):
         self.evade_step1_until = 0.0
         self.evade_step2_until = 0.0
         self.evade_turn_dir = 1.0
+        self.target_visible = False 
+        self.bumper_hit = False
+        self.last_bumper_object = None 
         
         self.active_balls = [f"ball_{i}" for i in range(15)]
 
@@ -69,10 +74,24 @@ class GolfHunter(Node):
     def scan_callback(self, msg):
         front_ranges = msg.ranges[160:200] 
         valid_ranges = [r for r in front_ranges if msg.range_min < r < msg.range_max]
-        if valid_ranges and min(valid_ranges) < 0.6:
+        if valid_ranges and min(valid_ranges) < 0.4: # Reduced from 0.6 to 0.4
             self.obstacle_ahead = True
         else:
             self.obstacle_ahead = False
+
+    def bumper_callback(self, msg):
+        self.bumper_hit = False
+        # Don't reset last_bumper_object here, let the worker consume it
+        if len(msg.contacts) > 0:
+            for contact in msg.contacts:
+                n1 = contact.entity1.name
+                n2 = contact.entity2.name
+                if "ball" in n1.lower():
+                    self.last_bumper_object = n1.split("::")[0]
+                    self.bumper_hit = True
+                elif "ball" in n2.lower():
+                    self.last_bumper_object = n2.split("::")[0]
+                    self.bumper_hit = True
 
     def image_callback(self, msg):
         twist = Twist()
@@ -108,9 +127,35 @@ class GolfHunter(Node):
             return 
 
         # ==========================================
+        # PRE-FLIGHT: VISION CHECK
+        # ==========================================
+        hsv = cv2.cvtColor(cv_image, cv2.COLOR_BGR2HSV)
+        lower_orange = np.array([5, 120, 100]) # Slightly more inclusive
+        upper_orange = np.array([30, 255, 255])
+        mask = cv2.inRange(hsv, lower_orange, upper_orange)
+        contours, _ = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+        
+        self.target_visible = False
+        ball_center_error = 0
+        current_blob_area = 0
+        
+        if contours:
+            c = max(contours, key=cv2.contourArea)
+            current_blob_area = cv2.contourArea(c)
+            if current_blob_area > 50: 
+                M = cv2.moments(c)
+                if M["m00"] != 0:
+                    ball_x = int(M["m10"] / M["m00"])
+                    ball_center_error = self.image_center_x - ball_x
+                    self.target_visible = True
+
+        # ==========================================
         # STATE 2: THE AVOIDANCE ARC
         # ==========================================
-        if self.obstacle_ahead and not self.is_evading:
+        # Only evade if we don't see a ball or the ball is NOT centered
+        should_evade = self.obstacle_ahead and (not self.target_visible or abs(ball_center_error) > 100)
+
+        if should_evade and not self.is_evading:
             self.is_evading = True
             self.evade_step1_until = time.time() + 1.0 
             self.evade_step2_until = time.time() + 3.0 
@@ -138,50 +183,28 @@ class GolfHunter(Node):
         # ==========================================
         # STATE 3: NORMAL VISION & HUNTING
         # ==========================================
-        hsv = cv2.cvtColor(cv_image, cv2.COLOR_BGR2HSV)
-        lower_orange = np.array([5, 150, 150])
-        upper_orange = np.array([25, 255, 255])
-        mask = cv2.inRange(hsv, lower_orange, upper_orange)
-        contours, _ = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
-        
-        if contours:
-            c = max(contours, key=cv2.contourArea)
-            blob_area = cv2.contourArea(c)
-            
-            if blob_area > 15: 
-                M = cv2.moments(c)
-                if M["m00"] != 0:
-                    ball_x = int(M["m10"] / M["m00"])
-                    error = self.image_center_x - ball_x
-                    
-                    if blob_area > 18000 and abs(error) < 60:
-                        is_new_ball = True
-                        for (mx, my) in self.marked_balls:
-                            if math.dist((self.robot_x, self.robot_y), (mx, my)) < 1.5:
-                                is_new_ball = False
-                                break
-                        
-                        if is_new_ball:
-                            self.score += 1
-                            self.marked_balls.append((self.robot_x, self.robot_y)) 
-                            self.get_logger().info(f"✅ BALL SECURED! HALTING TO TELEPORT. SCORE: {self.score}/15")
-                            
-                            # --- HALT AND TELEPORT ---
-                            self.is_teleporting = True # This freezes the robot!
-                            threading.Thread(target=self.teleport_worker, args=(self.robot_x, self.robot_y)).start()
-                            return
-                            # -------------------------
-                            
-                        else:
-                            self.get_logger().info("Duplicate ball. Evading.")
-                            self.blindfold_until = time.time() + 3.0 
-                            self.escape_spin_dir = random.choice([-1.0, 1.0])
-                            return
+        if self.target_visible:
+            # CHECK FOR COLLECTION (Bumper or Large Blob Area)
+            if self.bumper_hit or (current_blob_area > 20000 and abs(ball_center_error) < 50):
+                is_duplicate = False
+                for (mx, my) in self.marked_balls:
+                    if math.dist((self.robot_x, self.robot_y), (mx, my)) < 0.8:
+                        is_duplicate = True
+                        break
+                
+                if not is_duplicate:
+                    self.get_logger().info(f"✅ BALL SECURED! Starting removal...")
+                    self.is_teleporting = True 
+                    threading.Thread(target=self.teleport_worker, args=(self.robot_x, self.robot_y)).start()
+                    return
+                else:
+                    self.get_logger().info("Already collected a ball here. Scanning for others.")
+                    self.blindfold_until = time.time() + 2.0 
+                    self.escape_spin_dir = random.choice([-1.0, 1.0])
+                    return
 
-                    twist.linear.x = 0.35            
-                    twist.angular.z = error * 0.005 
-            else:
-                self.navigate_waypoints(twist)
+            twist.linear.x = 0.35            
+            twist.angular.z = ball_center_error * 0.005 
         else:
             self.navigate_waypoints(twist)
             
@@ -197,36 +220,59 @@ class GolfHunter(Node):
         closest_ball = None
         min_dist = 999.0
         
-        for ball in self.active_balls[:]: 
-            # We use getoutput here so it BLOCKS the thread until Gazebo answers
-            out = subprocess.getoutput(f"gz model -m {ball}")
-            
-            match_x = re.search(r'x:\s*([-\d.]+)', out)
-            match_y = re.search(r'y:\s*([-\d.]+)', out)
-            
-            if match_x and match_y:
-                bx = float(match_x.group(1))
-                by = float(match_y.group(1))
-                dist = math.dist((rx, ry), (bx, by))
+        # PRIORITIZE BUMPER INFO
+        if self.last_bumper_object and self.last_bumper_object in self.active_balls:
+            closest_ball = self.last_bumper_object
+            min_dist = 0.0 # Force success
+            self.get_logger().info(f"Bumper identified object: {closest_ball}")
+        
+        if not closest_ball:
+            self.get_logger().info(f"Background worker: Searching for closest ball near ({rx:.2f}, {ry:.2f})...")
+            for ball in self.active_balls[:]: 
+                # Use full path or ensure environment is correct
+                out = subprocess.getoutput(f"gz model -m {ball} -p")
                 
-                if dist < min_dist:
-                    min_dist = dist
-                    closest_ball = ball
-
-        if closest_ball and min_dist < 2.0: 
-            self.get_logger().info(f"✨ MAGIC: Teleporting {closest_ball} to the shadow realm!")
-            cmd = f"gz service -s /world/golf_world/set_pose --reqtype gz.msgs.Pose --reptype gz.msgs.Boolean --timeout 2000 --req 'name: \"{closest_ball}\", position: {{x: 0, y: 0, z: -10}}'"
-            
-            # Using getoutput forces python to wait until Gazebo actually does it!
-            subprocess.getoutput(cmd)
-            
-            if closest_ball in self.active_balls:
-                self.active_balls.remove(closest_ball)
+                # Matches format like: [-3.150000 -3.840000 0.080000]
+                match = re.search(r'\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]', out)
                 
-            # Pause for half a second just to let the visual engine update
-            time.sleep(0.5)
+                if match:
+                    try:
+                        bx = float(match.group(1))
+                        by = float(match.group(2))
+                        dist = math.dist((rx, ry), (bx, by))
+                        
+                        if dist < min_dist:
+                            min_dist = dist
+                            closest_ball = ball
+                    except ValueError:
+                        continue
+                else:
+                    if "Requesting state" not in out and out.strip() != "":
+                        self.get_logger().warn(f"Could not parse pose for {ball}. Output was: {out[:50]}...")
 
-        # The ball is officially gone. Trigger the evasion blindfold and release the brakes!
+        if closest_ball and min_dist < 5.0: # Increased threshold as fallback for camera detection
+            self.get_logger().info(f"✨ MAGIC: Removing {closest_ball} from the world (dist: {min_dist:.2f}m)")
+            cmd = f"gz service -s /world/golf_world/remove --reqtype gz.msgs.Entity --reptype gz.msgs.Boolean --timeout 2000 --req 'name: \"{closest_ball}\", type: 2'"
+            
+            res = subprocess.getoutput(cmd)
+            
+            if "true" in res.lower():
+                self.score += 1
+                self.marked_balls.append((rx, ry)) 
+                if closest_ball in self.active_balls:
+                    self.active_balls.remove(closest_ball)
+                self.get_logger().info(f"Successfully collected {closest_ball}! Total Score: {self.score}/15")
+                self.last_bumper_object = None # Reset after successful consumption
+            else:
+                self.get_logger().error(f"Failed to remove {closest_ball}. Gazebo response: {res}")
+        else:
+            self.get_logger().warn(f"Teleport failed: No ball found within 5.0m (Closest: {closest_ball} at {min_dist:.2f}m)")
+            self.last_bumper_object = None # Reset on failure too
+
+        # Trigger the evasion blindfold and release the brakes
+        self.blindfold_until = time.time() + 3.0 
+        self.escape_spin_dir = random.choice([-1.0, 1.0])
+        self.is_teleporting = False 
         self.blindfold_until = time.time() + 3.0 
         self.escape_spin_dir = random.choice([-1.0, 1.0])
         self.is_teleporting = False 

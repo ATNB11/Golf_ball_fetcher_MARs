@@ -37,7 +37,8 @@ def generate_launch_description():
             '/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist',
             '/camera/image_raw@sensor_msgs/msg/Image[gz.msgs.Image',
             '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
-            '/bumper_contact@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts'
+            '/bumper_contact@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts',
+            '/model/golf_bot/odometry@nav_msgs/msg/Odometry[gz.msgs.Odometry'
         ],
         output='screen'
     )
